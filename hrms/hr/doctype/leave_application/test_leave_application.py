@@ -1650,6 +1650,30 @@ class TestLeaveApplication(HRMSTestSuite):
 			get_events(start, end)
 		frappe.set_user("Administrator")
 
+	def test_leave_on_half_day_holidays(self):
+		from hrms.hr.doctype.leave_application.leave_application import get_number_of_leave_days
+
+		start = getdate()
+		end = add_days(start, 3)
+		employee = make_employee("test_half_holidays@example.com", company="_Test Company")
+		name = "_Test Partial Holidays"
+		make_holiday_list(name, from_date=start, to_date=end, add_weekly_offs=False)
+		holidays = frappe.get_doc("Holiday List", name)
+		for offset, half_day in ((0, 1), (1, 0), (3, 1)):
+			holidays.append(
+				"holidays",
+				{"holiday_date": add_days(start, offset), "description": "Holiday", "is_half_day": half_day},
+			)
+		holidays.save()
+		create_holiday_list_assignment("Employee", employee, name)
+		leave_type = frappe.get_doc(
+			{"doctype": "Leave Type", "leave_type_name": "_Test Partial Holidays", "include_holiday": False}
+		).insert()
+
+		self.assertEqual(get_number_of_leave_days(employee, leave_type.name, start, start), 0.5)
+		self.assertEqual(get_number_of_leave_days(employee, leave_type.name, start, end), 2)
+		self.assertEqual(get_number_of_leave_days(employee, leave_type.name, start, end, 1, start), 2)
+
 	def test_half_day_holiday_check_uses_holiday_list_on_half_day_date(self):
 		from hrms.hr.doctype.leave_application.leave_application import get_number_of_leave_days
 

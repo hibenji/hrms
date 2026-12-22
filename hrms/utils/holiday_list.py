@@ -73,7 +73,7 @@ def get_holidays_in_ranges_map(
 	Fetches holidays for many keys (usually employees) in a single query, each restricted to its own
 	holiday list ranges.
 
-	{"EMP-001": [{"name", "parent", "holiday_date", "description", "weekly_off"}, ...]}
+	{"EMP-001": [{"name", "parent", "holiday_date", "description", "weekly_off", "is_half_day"}, ...]}
 	"""
 	all_ranges = [
 		holiday_list_range
@@ -86,7 +86,14 @@ def get_holidays_in_ranges_map(
 	Holiday = frappe.qb.DocType("Holiday")
 	query = (
 		frappe.qb.from_(Holiday)
-		.select(Holiday.name, Holiday.parent, Holiday.holiday_date, Holiday.description, Holiday.weekly_off)
+		.select(
+			Holiday.name,
+			Holiday.parent,
+			Holiday.holiday_date,
+			Holiday.description,
+			Holiday.weekly_off,
+			Holiday.is_half_day,
+		)
 		.where(Holiday.parent.isin(list({r["holiday_list"] for r in all_ranges})))
 		.where(
 			Holiday.holiday_date.between(

@@ -1422,11 +1422,11 @@ def get_holidays(
 	from_date: str | datetime.date,
 	to_date: str | datetime.date,
 	leave_application: str | None = None,
-) -> int:
-	"""get holidays between two dates for the given employee"""
+) -> float:
+	"""Return the number of holiday days, counting half-day holidays as 0.5."""
 	validate_leave_access(employee, leave_application)
-	holidays = get_holiday_dates_between_range(employee, from_date, to_date)
-	return len(holidays)
+	holidays = get_holiday_dates_between_range(employee, from_date, to_date, as_dict=True)
+	return sum(0.5 if holiday.is_half_day else 1 for holiday in holidays)
 
 
 def is_holiday_on(employee, date):
